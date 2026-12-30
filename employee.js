@@ -16,6 +16,8 @@
   async function route() {
     me = await Store.auth.current("employee");
     if (!me) { location.replace("index.html"); return; }
+    if (!me.employee) { fail(new Error("Employee record not found. Admin se contact karein.")); return; }
+me.id = me.employee.id;
     Store.attendance.touch(me.id);
     S = await Store.settings.get();
     const page = (location.hash.replace(/^#\//, "") || "dashboard").split("/")[0];
@@ -28,7 +30,7 @@
     const act = all.filter(l => l.status !== "sold"), today = ymd(), month = today.slice(0, 7);
     const toCall = act.filter(l => l.status === "new" || l.status === "no_answer"), follow = act.filter(l => l.status === "followup");
     const due = follow.filter(l => l.followUpDate && l.followUpDate <= today), interested = act.filter(l => l.status === "interested");
-    const newToday = act.filter(l => l.assignedOn === today).length, a = att[0];
+    const newToday = act.filter(l => l.assignedOn === today).length, a = att[0] || { first: null, workedMs: 0, status: "not_in" };
     const inMonth = s => (s.confirmedAt || s.createdAt).slice(0, 7) === month;
     const body = `
       ${newToday ? `<div class="notice ok">${newToday} new leads were given to you today. Open <a href="#/leads">My leads</a> and start calling.</div>` : ""}
