@@ -1,6 +1,6 @@
 // EMPLOYEE FRONTEND
 // Backend API URL
-const API_URL = "https://YOUR-RENDER-BACKEND.onrender.com";
+const API_URL = "https://fashion-hub-vhq3.onrender.com/";
 
 // Employee dashboard initialization
 document.addEventListener("DOMContentLoaded", async () => {
