@@ -344,19 +344,23 @@ async request(path, options = {}) {
       });
     },
 
-    async add(rows, employeeId) {
-      const result = await API.post("/api/leads", {
-        rows: rows.map(r => ({
-          ...r,
-          employeeId: employeeId || null
-        }))
-      });
+    
+async add(rows, employeeId, category, dataName) {
+  const result = await API.post("/api/leads", {
+    rows: rows.map(r => ({
+      ...r,
+      employeeId: employeeId || null,
+      category: category || "",
+      data_name: dataName || ""
+    }))
+  });
 
-      return {
-        added: result.data.length,
-        skipped: 0
-      };
-    },
+  return {
+    added: result.data.length,
+    skipped: 0
+  };
+},
+
 
     async poolCount() {
       return (await this.list({ employeeId: "pool" })).length;
@@ -592,7 +596,7 @@ async request(path, options = {}) {
 
           if (phone) {
             result.push({
-              business: line.replace(phone[0], "").trim() || "Unnamed business",
+              business: line.replace(phone[0], "").trim(),
               phone: this.normPhone(phone[0]),
               info: ""
             });
