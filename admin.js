@@ -134,27 +134,7 @@
     const given = ap.map(e => { const L = all.filter(l => l.employeeId === e.id); return [`<strong>${esc(e.name)}</strong>`, L.filter(l => l.assignedOn === today).length, L.filter(l => l.status === "new" || l.status === "no_answer").length, L.filter(l => l.status === "followup").length, L.filter(l => l.status === "interested").length]; });
     const body = `<div class="cols"><section class="panel"><div class="panel-head"><h3>Paste data and give</h3></div>
       ${ap.length ? "" : `<div class="notice">No approved employee yet. Approve an employee first.</div>`}
-      <div class="field"><label>Give to</label><select id="to">
-      <div class="field">
-  <label>Business Category</label>
-  <input id="category" placeholder="e.g. Academy">
-</div>
-
-<div class="field">
-  <label>Data Name</label>
-  <input id="dataName" placeholder="e.g. T-Shirt Data">
-</div>${empOpts("", "Keep in pool (give later)")}</select></div>
-
-<div class="field">
-  <label>Business Category</label>
-  <input id="category" placeholder="e.g. Academy" required>
-</div>
-
-<div class="field">
-  <label>Data Name</label>
-  <input id="dataName" placeholder="e.g. T-Shirt Data" required>
-</div>
-
+      <div class="field"><label>Give to</label><select id="to">${empOpts("", "Keep in pool (give later)")}</select></div>
       <div class="field"><label>Paste business name and phone number</label><textarea id="paste" rows="9" placeholder="Paste copied data here. Works with Google Maps, Excel and WhatsApp.&#10;&#10;Shree Ganesh Tailors, 98765 43210&#10;Raj Boutique 91234 56789"></textarea><span class="hint">Duplicate numbers (already given to anyone) are skipped automatically.</span></div>
       <div id="prev"></div><div class="row"><button class="btn" id="go" disabled>Give leads</button><button class="btn ghost" id="clr">Clear</button></div></section>
       <div>${panel("Data pool", `<div class="stat" style="margin-bottom:14px"><div class="label">Not given to anyone yet</div><div class="num">${pool}</div></div>
@@ -170,33 +150,7 @@
     };
     $("#paste").oninput = upd; $("#to").onchange = upd;
     $("#clr").onclick = () => { $("#paste").value = ""; upd(); };
-    
-$("#go").onclick = async () => {
-  const to = $("#to").value;
-  const category = $("#category").value.trim();
-  const dataName = $("#dataName").value.trim();
-
-  if (!category || !dataName) {
-    return toast("Enter Business Category and Data Name", "err");
-  }
-
-  const goodRows = rows.filter(x => x.phone && !x.dup);
-
-  try {
-    const r = await Store.leads.add(
-      goodRows,
-      to || null,
-      category,
-      dataName
-    );
-
-    toast(`${r.added} leads saved successfully`);
-    data();
-  } catch (err) {
-    fail(err);
-  }
-};
-
+    $("#go").onclick = async () => { const to = $("#to").value, r = await Store.leads.add(rows.filter(x => x.phone && !x.dup), to || null); toast(`${r.added} leads ${to ? "given to " + nameOf(to) : "saved in pool"}`); data(); };
     $("#pf").onsubmit = async e => { e.preventDefault(); if (!$("#pe").value) return toast("Select an employee", "err"); const n = await Store.leads.assignFromPool($("#pe").value, $("#pn").value); toast(`${n} leads given to ${nameOf($("#pe").value)}`); route(); };
   }
 
