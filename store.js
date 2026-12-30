@@ -347,6 +347,7 @@ async request(path, options = {}) {
         await API.patch("/api/leads/" + id, { employee_id: empId, assignedOn: empId ? today() : null });
       }
     },
+        async update(id, patch) {
       const mapped = { ...patch };
 
       if (mapped.employeeId !== undefined) {
