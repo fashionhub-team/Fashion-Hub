@@ -62,34 +62,40 @@ async request(path, options = {}) {
 },
 
 
+        cache: new Map(),
+
     get(path) {
-      return this.request(path);
+      const key = session.token() + path;
+      const hit = this.cache.get(key);
+      if (hit && Date.now() - hit.time < 30000) {
+        return hit.data.then(d => structuredClone(d));
+      }
+
+      const data = this.request(path);
+      this.cache.set(key, { time: Date.now(), data });
+      data.catch(() => this.cache.delete(key));
+      return data.then(d => structuredClone(d));
     },
 
-    post(path, body = {}) {
-      return this.request(path, {
-        method: "POST",
-        body: JSON.stringify(body)
-      });
+    async write(method, path, body) {
+      try {
+        return await this.request(path, {
+          method,
+          ...(body ? { body: JSON.stringify(body) } : {})
+        });
+      } finally {
+        if (path === "/api/attendance/check-in") {
+          this.cache.delete(session.token() + "/api/data/attendance");
+        } else {
+          this.cache.clear();
+        }
+      }
     },
 
-    patch(path, body = {}) {
-      return this.request(path, {
-        method: "PATCH",
-        body: JSON.stringify(body)
-      });
-    },
-
-    put(path, body = {}) {
-      return this.request(path, {
-        method: "PUT",
-        body: JSON.stringify(body)
-      });
-    },
-
-    delete(path) {
-      return this.request(path, { method: "DELETE" });
-    },
+    post(path, body = {}) { return this.write("POST", path, body); },
+    patch(path, body = {}) { return this.write("PATCH", path, body); },
+    put(path, body = {}) { return this.write("PUT", path, body); },
+    delete(path) { return this.write("DELETE", path); },
 
     async list(table) {
       const result = await this.get("/api/data/" + table);
