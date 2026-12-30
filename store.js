@@ -271,32 +271,39 @@ async request(path, options = {}) {
 
   /* LEADS */
 
+    const toEmpId = async id => {
+    if (!id) return null;
+    const emps = await API.list("employees");
+    return emps.find(e => e.user_id === id)?.id || id;
+  };
+
   const leads = {
     async list({ employeeId, status, q, order = "desc" } = {}) {
+      const emps = await API.list("employees");
       let rows = (await API.list("leads")).map(mapLead);
 
       if (employeeId === "pool") {
         rows = rows.filter(x => !x.employeeId);
       } else if (employeeId) {
-        rows = rows.filter(x => x.employeeId === employeeId);
+        const wanted = await toEmpId(employeeId);
+        rows = rows.filter(x => x.employeeId === wanted);
       }
 
       if (status) rows = rows.filter(x => x.status === status);
 
       if (q) {
         const query = String(q).toLowerCase();
-
         rows = rows.filter(x =>
-          [x.business, x.phone, x.note, x.info]
-            .join(" ")
-            .toLowerCase()
-            .includes(query)
+          [x.business, x.phone, x.note, x.info].join(" ").toLowerCase().includes(query)
         );
       }
 
       if (order === "desc") rows.reverse();
 
-      return rows;
+      return rows.map(x => ({
+        ...x,
+        employeeId: emps.find(e => e.id === x.employeeId)?.user_id || x.employeeId
+      }));
     },
 
     async markDuplicates(rows) {
@@ -305,27 +312,18 @@ async request(path, options = {}) {
       const seen = new Set();
 
       return rows.map(r => {
-        const dup = !!r.phone &&
-          (phones.has(r.phone) || seen.has(r.phone));
-
+        const dup = !!r.phone && (phones.has(r.phone) || seen.has(r.phone));
         if (r.phone) seen.add(r.phone);
-
         return { ...r, dup };
       });
     },
 
     async add(rows, employeeId) {
+      const empId = await toEmpId(employeeId);
       const result = await API.post("/api/leads", {
-        rows: rows.map(r => ({
-          ...r,
-          employeeId: employeeId || null
-        }))
+        rows: rows.map(r => ({ ...r, employeeId: empId }))
       });
-
-      return {
-        added: result.data.length,
-        skipped: 0
-      };
+      return { added: result.data.length, skipped: 0 };
     },
 
     async poolCount() {
@@ -333,29 +331,22 @@ async request(path, options = {}) {
     },
 
     async assignFromPool(employeeId, n) {
+      const empId = await toEmpId(employeeId);
       const pool = await this.list({ employeeId: "pool" });
       const selected = pool.slice(0, Math.max(0, Number(n)));
 
       for (const lead of selected) {
-        await API.patch("/api/leads/" + lead.id, {
-          employee_id: employeeId,
-          assignedOn: today()
-        });
+        await API.patch("/api/leads/" + lead.id, { employee_id: empId, assignedOn: today() });
       }
-
       return selected.length;
     },
 
     async reassign(ids, employeeId) {
+      const empId = await toEmpId(employeeId);
       for (const id of ids) {
-        await API.patch("/api/leads/" + id, {
-          employee_id: employeeId || null,
-          assignedOn: employeeId ? today() : null
-        });
+        await API.patch("/api/leads/" + id, { employee_id: empId, assignedOn: empId ? today() : null });
       }
     },
-
-    async update(id, patch) {
       const mapped = { ...patch };
 
       if (mapped.employeeId !== undefined) {
