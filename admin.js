@@ -151,7 +151,16 @@
     };
     $("#paste").oninput = upd; $("#to").onchange = upd;
     $("#clr").onclick = () => { $("#paste").value = ""; upd(); };
-        $("#go").onclick = async () => { const to = $("#to").value, svc = $("#svc").value; if (!svc) return toast("Pehle service select karo", "err"); const r = await Store.leads.add(rows.filter(x => x.phone && !x.dup).map(x => ({ ...x, info: svc })), to || null); toast(`${r.added} leads ${to ? "given to " + nameOf(to) : "saved in pool"}`); data(); };
+           $("#go").onclick = async () => {
+      try {
+        const to = $("#to").value, box = $("#svc");
+        if (!box) throw new Error("Service dropdown missing hai (step a)");
+        if (!box.value) throw new Error("Pehle service select karo");
+        const r = await Store.leads.add(rows.filter(x => x.phone && !x.dup).map(x => ({ ...x, info: box.value })), to || null);
+        toast(`${r.added} leads ${to ? "given to " + nameOf(to) : "saved in pool"}`);
+        data();
+      } catch (e) { console.error(e); fail(e); }
+    };
     $("#pf").onsubmit = async e => { e.preventDefault(); if (!$("#pe").value) return toast("Select an employee", "err"); const n = await Store.leads.assignFromPool($("#pe").value, $("#pn").value); toast(`${n} leads given to ${nameOf($("#pe").value)}`); route(); };
   }
 
