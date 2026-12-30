@@ -81,7 +81,7 @@ me.id = me.employee.id;
   }
   function leadCard(l) {
     const iv = l.status === "interested";
-    return `<article class="lead-card"><div class="between" style="align-items:flex-start"><div><h3>${esc(l.business)}</h3><div class="lc-phone">${esc(fmtPhone(l.phone))}</div></div>${pill(l.status)}</div>
+        return `<article class="lead-card"><div class="between" style="align-items:flex-start"><div><h3>${esc(l.business)}</h3>${l.info ? `<div><strong>${esc(l.info)}</strong></div>` : ""}<div class="lc-phone">${esc(fmtPhone(l.phone))}</div></div>${pill(l.status)}</div>
       ${l.info ? `<div class="info">${esc(l.info)}</div>` : ""}
       ${l.followUpDate && l.status === "followup" ? `<div class="small"><strong>Follow-up on ${fmtDate(l.followUpDate)}</strong></div>` : ""}
       ${l.note ? `<div class="note">${esc(l.note)}</div>` : ""}
