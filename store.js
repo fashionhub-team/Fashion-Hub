@@ -367,21 +367,29 @@ async request(path, options = {}) {
 
   /* SALES */
 
-  const sales = {
+   const sales = {
     async list({ employeeId, status } = {}) {
+      const emps = await API.list("employees");
       let rows = (await API.list("sales")).map(mapSale).reverse();
 
       if (employeeId) {
-        rows = rows.filter(x => x.employeeId === employeeId);
+        const wanted = await toEmpId(employeeId);
+        rows = rows.filter(x => x.employeeId === wanted);
       }
 
       if (status) rows = rows.filter(x => x.status === status);
 
-      return rows;
+      return rows.map(x => ({
+        ...x,
+        employeeId: emps.find(e => e.id === x.employeeId)?.user_id || x.employeeId
+      }));
     },
 
     async add(details) {
-      const result = await API.post("/api/sales", details);
+      const result = await API.post("/api/sales", {
+        ...details,
+        employeeId: await toEmpId(details.employeeId)
+      });
       return mapSale(result.data);
     },
 
