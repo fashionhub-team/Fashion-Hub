@@ -24,18 +24,10 @@
     }
   };
 
-  // GET answers are reused for 30 seconds, so page changes feel instant
-  const cache = new Map();
-  const CACHE_MS = 30000;
-
   const API = {
   
 async request(path, options = {}) {
   const token = session.token();
-
-  // any change (save, delete, login, logout) drops the cached data
-  const isWrite = options.method && path !== "/api/attendance/check-in";
-  if (isWrite) cache.clear();
 
   let response;
 
@@ -66,21 +58,12 @@ async request(path, options = {}) {
     throw new Error(result.error || "Database request failed.");
   }
 
-  // drop again: a page may have read old data while the save was running
-  if (isWrite) cache.clear();
-
   return result;
 },
 
 
     get(path) {
-      const hit = cache.get(path);
-      if (hit && Date.now() - hit.at < CACHE_MS) return hit.promise;
-
-      const promise = this.request(path);
-      cache.set(path, { at: Date.now(), promise });
-      promise.catch(() => cache.delete(path));
-      return promise;
+      return this.request(path);
     },
 
     post(path, body = {}) {
@@ -152,10 +135,6 @@ async request(path, options = {}) {
     confirmedAt: s.confirmedAt
   });
   
-  // employees.id -> auth user id
-  const userIds = new Map();
-  const toUserId = id => userIds.get(id) || id;
-
   /* AUTH */
 
   const auth = {
@@ -176,7 +155,7 @@ async request(path, options = {}) {
 
       return {
         ...result.profile,
-        id: result.employee?.id || result.profile.id,
+        id: result.profile.id,
         name: result.profile.full_name || result.profile.name,
         employee: result.employee
           ? mapEmployee(result.employee)
@@ -194,7 +173,7 @@ async request(path, options = {}) {
 
         return {
           ...result.profile,
-          id: result.employee?.id || result.profile.id,
+          id: result.profile.id,
           name: result.profile.full_name || result.profile.name,
           employee: result.employee
             ? mapEmployee(result.employee)
@@ -235,7 +214,7 @@ async request(path, options = {}) {
     },
 
     async adminSetPassword(userId, newPw) {
-      return API.post("/api/admin/set-password/" + toUserId(userId), {
+      return API.post("/api/admin/set-password/" + userId, {
         password: newPw
       });
     }
@@ -246,21 +225,17 @@ async request(path, options = {}) {
   const users = {
     async list(role = "employee") {
       if (role === "employee") {
-        const [profiles, employees] = await Promise.all([
-          API.list("profiles"),
-          API.list("employees")
-        ]);
+        const profiles = await API.list("profiles");
+        const employees = await API.list("employees");
 
         return profiles
           .filter(p => p.role === "employee")
           .map(p => {
             const e = employees.find(x => x.user_id === p.id);
 
-            if (e) userIds.set(e.id, p.id);
-
             return {
               ...p,
-              id: e?.id || p.id,
+              id: p.id,
               name: p.full_name || p.name,
               employeeId: e?.id || null,
               userId: p.id,
@@ -274,7 +249,7 @@ async request(path, options = {}) {
     },
 
     async setStatus(id, status) {
-      return API.post("/api/admin/status/" + toUserId(id), { status });
+      return API.post("/api/admin/status/" + id, { status });
     },
 
     async create(details) {
@@ -282,7 +257,7 @@ async request(path, options = {}) {
     },
 
     async approve(id) {
-      return API.post("/api/admin/approve/" + toUserId(id));
+      return API.post("/api/admin/approve/" + id);
     }
   };
 
@@ -290,12 +265,7 @@ async request(path, options = {}) {
 
   const resets = {
     async list() {
-      try {
-        return await API.list("resets");
-      } catch (e) {
-        console.error("Reset list:", e.message);
-        return [];
-      }
+      return API.list("resets");
     }
   };
 
@@ -387,9 +357,6 @@ async request(path, options = {}) {
 
     async update(id, patch) {
       const mapped = { ...patch };
-
-      // date column does not accept an empty string
-      if (mapped.followUpDate === "") mapped.followUpDate = null;
 
       if (mapped.employeeId !== undefined) {
         mapped.employee_id = mapped.employeeId;
