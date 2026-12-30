@@ -353,25 +353,19 @@ app.post("/api/leads", auth, admin, async (req, res) => {
       ? req.body.rows
       : [req.body];
 
-    
-const payload = rows.map(r => ({
-  employer_id: req.user.id,
-  employee_id: r.employeeId || null,
-  business: r.business || "",
-  customer_name: r.business || r.customer_name || "",
-  phone: r.phone || null,
-  category: r.category || "",
-  data_name: r.data_name || "",
-  info: r.info || "",
-  note: r.note || "",
-  notes: r.note || "",
-  status: r.status || "new",
-  followUpDate: r.followUpDate || null,
-  assignedOn: r.employeeId
-    ? new Date().toISOString().slice(0, 10)
-    : null
-}));
-
+    const payload = rows.map(r => ({
+      employer_id: req.user.id,
+      employee_id: r.employeeId || null,
+      business: r.business || "Unnamed business",
+      customer_name: r.business || r.customer_name || "",
+      phone: r.phone || null,
+      info: r.info || "",
+      note: r.note || "",
+      notes: r.note || "",
+      status: r.status || "new",
+      followUpDate: r.followUpDate || null,
+      assignedOn: r.employeeId ? new Date().toISOString().slice(0, 10) : null
+    }));
 
     const { data, error } = await req.db
       .from("leads")
